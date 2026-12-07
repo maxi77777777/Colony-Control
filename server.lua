@@ -1,4 +1,4 @@
--- Colony Control v1.3 - read-only server
+-- Colony Control v1.4 - read-only server
 local c=peripheral.find("colony_integrator") or peripheral.find("colonyIntegrator")
 assert(c,"Colony Integrator fehlt")
 for _,s in ipairs(peripheral.getNames()) do
@@ -77,9 +77,10 @@ local function snapshot()
  return {name=c.getColonyName(),orders=orders,free=free,overview=overview,waiting=waiting,activeCount=activeCount}
 end
 term.clear();term.setCursorPos(1,1)
-print("COLONY CONTROL v1.3")
+print("COLONY CONTROL v1.4")
 print("Server ID: "..os.getComputerID())
-print("Online")
+print("Online | U: Update")
+local function serve()
 while true do
  local id,msg=rednet.receive("colony-control-v1")
  if type(msg)=="table" and msg.action=="orders" then
@@ -87,3 +88,12 @@ while true do
   rednet.send(id,{ok=ok,data=ok and data or tostring(data),nonce=msg.nonce},"colony-control-v1-reply")
  end
 end
+end
+local function keyboard()
+ while true do
+  local _,k=os.pullEvent("key")
+  if k==keys.u then return end
+ end
+end
+parallel.waitForAny(serve,keyboard)
+return "update"
