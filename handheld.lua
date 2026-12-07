@@ -1,4 +1,4 @@
--- Colony Control v1.1 - compact mobile client
+-- Colony Control v1.2 - compact mobile client
 local SERVER=9
 rednet.open("back")
 local page=1
@@ -48,17 +48,27 @@ local function draw()
  local p=pages[page]
  line(1,"Aktiv: "..claimed.."/"..(data and #data.orders or 0),colors.cyan)
  if err then line(2,err..(data and " (alt)" or ""),colors.red)
- else line(2,p.kind,colors.lightGray) end
+ elseif p.kind=="Warteschlange" then line(2,p.kind,colors.lightGray) end
  local stages={BUILD_SOLID="Bauen",BUILD_NON_SOLID="Ausbau",CLEAR="Raeumen",DECORATE="Dekoration",SPAWN="Einrichten"}
  for i=0,per-1 do
   local o=p.items[p.start+i]
   if not o then break end
-  local y=3+i*3
+  local y=2+i*3
+  if err or p.kind=="Warteschlange" then y=y+1 end
   line(y,o.builder,o.free and colors.gray or o.claimed and colors.lime or colors.orange)
   line(y+1,o.name)
   if not o.free then
-   local stage=stages[o.stage] or o.stage or "?"
-   line(y+2,stage.." | Prio:"..tostring(o.priority or "?"),colors.lightGray)
+   local pct=o.material
+   if type(pct)=="number" then
+    local label=string.format("%d%%",pct)
+    local n=math.max(1,w-#label-1)
+    local filled=math.floor(n*pct/100)
+    if filled==n and pct<100 then filled=n-1 end
+    term.setCursorPos(1,y+2)
+    term.setBackgroundColor(colors.gray);term.write(string.rep(" ",n))
+    term.setCursorPos(1,y+2);term.setBackgroundColor(pct==100 and colors.green or colors.orange);term.write(string.rep(" ",filled))
+    term.setBackgroundColor(colors.black);term.setTextColor(colors.white);term.write(" "..label)
+   elseif o.claimed then line(y+2,"Material: --",colors.gray) end
   end
  end
  line(h,page.."/"..#pages.." <- -> R Q",colors.cyan)
