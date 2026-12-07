@@ -1,4 +1,4 @@
--- Colony Control v1.2 - compact mobile client
+-- Colony Control v1.3 - compact mobile client
 local SERVER=9
 rednet.open("back")
 local page=1
@@ -28,13 +28,10 @@ local function draw()
  local active,waiting={},{}
  local claimed=0
  if data then
-  for _,o in ipairs(data.orders) do
-   if o.claimed then active[#active+1]=o;claimed=claimed+1
-   else waiting[#waiting+1]=o end
-  end
-  for _,n in ipairs(data.free) do
-   active[#active+1]={builder=n,name="Kein Bauauftrag",free=true}
-  end
+  active=data.overview or {}
+  waiting=data.waiting or {}
+  claimed=data.activeCount or 0
+  if not data.overview then err="Server-Update noetig" end
  end
  local per=math.max(1,math.floor((h-3)/3))
  local pages={}
@@ -55,7 +52,13 @@ local function draw()
   if not o then break end
   local y=2+i*3
   if err or p.kind=="Warteschlange" then y=y+1 end
-  line(y,o.builder,o.free and colors.gray or o.claimed and colors.lime or colors.orange)
+  if p.kind=="Baumeister" then
+   local q=tostring(o.queue or "?")
+   line(y,tostring(o.builder):sub(1,math.max(1,w-#q-1)),o.free and colors.gray or colors.lime)
+   term.setCursorPos(w-#q+1,y)
+   term.setTextColor(o.queue==0 and colors.gray or colors.cyan)
+   term.write(q)
+  else line(y,o.builder,colors.orange) end
   line(y+1,o.name)
   if not o.free then
    local pct=o.material
