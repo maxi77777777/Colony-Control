@@ -1,4 +1,4 @@
--- Colony Control v1.3 - compact mobile client
+-- Colony Control v1.4 - compact mobile client
 local SERVER=9
 rednet.open("back")
 local page=1
@@ -70,11 +70,11 @@ local function draw()
     term.setCursorPos(1,y+2)
     term.setBackgroundColor(colors.gray);term.write(string.rep(" ",n))
     term.setCursorPos(1,y+2);term.setBackgroundColor(pct==100 and colors.green or colors.orange);term.write(string.rep(" ",filled))
-    term.setBackgroundColor(colors.black);term.setTextColor(colors.white);term.write(" "..label)
+    term.setBackgroundColor(colors.black);term.setTextColor(colors.white);term.setCursorPos(n+1,y+2);term.write(" "..label)
    elseif o.claimed then line(y+2,"Material: --",colors.gray) end
   end
  end
- line(h,page.."/"..#pages.." <- -> R Q",colors.cyan)
+ line(h,page.."/"..#pages.." <- -> R U Q",colors.cyan)
 end
 refresh();draw()
 local timer=os.startTimer(10)
@@ -82,6 +82,7 @@ while true do
  local ev,k=os.pullEvent()
  if ev=="key" then
   if k==keys.q then break
+  elseif k==keys.u then return "update"
   elseif k==keys.right then page=page+1;draw()
   elseif k==keys.left then page=page-1;draw()
   elseif k==keys.r then refresh();draw() end
