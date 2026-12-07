@@ -1,4 +1,4 @@
--- Colony Control v1.0 - mobile client
+-- Colony Control v1.1 - compact mobile client
 local SERVER=9
 rednet.open("back")
 local page=1
@@ -21,32 +21,47 @@ local function draw()
  local w,h=term.getSize()
  term.setBackgroundColor(colors.black);term.clear()
  local function line(y,s,col)
-  if y>h or y<1 then return end
-  term.setCursorPos(1,y);term.setTextColor(col or colors.white);term.write(tostring(s):sub(1,w))
+  if y<1 or y>h then return end
+  term.setCursorPos(1,y);term.setTextColor(col or colors.white)
+  term.write(tostring(s):sub(1,w))
  end
- line(1,data and data.name or "COLONY CONTROL",colors.yellow)
- if err then line(2,err,colors.red) else line(2,"Bauauftraege: "..#data.orders,colors.cyan) end
- local entries={}
+ local active,waiting={},{}
+ local claimed=0
  if data then
-  for _,o in ipairs(data.orders) do entries[#entries+1]=o end
-  for _,n in ipairs(data.free) do entries[#entries+1]={builder=n,name="Kein Bauauftrag",free=true} end
- end
- page=math.max(1,math.min(page,math.max(1,#entries)))
- local o=entries[page]
- if o then
-  line(4,o.builder,o.free and colors.gray or o.claimed and colors.lime or colors.orange)
-  line(5,o.name)
-  if not o.free then
-   line(7,tostring(o.kind or "?").." L"..tostring(o.level or "?")..">"..tostring(o.target or "?"))
-   line(8,"Phase: "..tostring(o.stage or "?"))
-   line(9,"Prio: "..tostring(o.priority or "?"))
-   line(10,o.position or "")
-   line(11,"Auftrag #"..tostring(o.id or "?"))
+  for _,o in ipairs(data.orders) do
+   if o.claimed then active[#active+1]=o;claimed=claimed+1
+   else waiting[#waiting+1]=o end
   end
- elseif data then line(4,"Keine Bauauftraege") end
- line(h-2,page.."/"..math.max(1,#entries),colors.cyan)
- line(h-1,"Links/Rechts: Seite",colors.lightGray)
- line(h,"R: Neu  Q: Ende",colors.lightGray)
+  for _,n in ipairs(data.free) do
+   active[#active+1]={builder=n,name="Kein Bauauftrag",free=true}
+  end
+ end
+ local per=math.max(1,math.floor((h-3)/3))
+ local pages={}
+ local function paginate(entries,kind)
+  for i=1,#entries,per do pages[#pages+1]={items=entries,start=i,kind=kind} end
+ end
+ paginate(active,"Baumeister")
+ paginate(waiting,"Warteschlange")
+ if #pages==0 then pages[1]={items={},start=1,kind="Baumeister"} end
+ page=math.max(1,math.min(page,#pages))
+ local p=pages[page]
+ line(1,"Aktiv: "..claimed.."/"..(data and #data.orders or 0),colors.cyan)
+ if err then line(2,err..(data and " (alt)" or ""),colors.red)
+ else line(2,p.kind,colors.lightGray) end
+ local stages={BUILD_SOLID="Bauen",BUILD_NON_SOLID="Ausbau",CLEAR="Raeumen",DECORATE="Dekoration",SPAWN="Einrichten"}
+ for i=0,per-1 do
+  local o=p.items[p.start+i]
+  if not o then break end
+  local y=3+i*3
+  line(y,o.builder,o.free and colors.gray or o.claimed and colors.lime or colors.orange)
+  line(y+1,o.name)
+  if not o.free then
+   local stage=stages[o.stage] or o.stage or "?"
+   line(y+2,stage.." | Prio:"..tostring(o.priority or "?"),colors.lightGray)
+  end
+ end
+ line(h,page.."/"..#pages.." <- -> R Q",colors.cyan)
 end
 refresh();draw()
 local timer=os.startTimer(10)
